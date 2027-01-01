@@ -1,77 +1,57 @@
-import type { Commands } from "./commands";
+import type { PlayerKeys } from "./PlayerKeys";
 
-// Each action has a list of keys. These are key POSITIONS (event.code),
-// so Shift or Caps Lock can't change what a key means.
-export type KeyMap = Record<keyof Commands, string[]>;
+// Not used by the game, but easy to hit by accident: they scroll the page, open
+// quick search or move the focus to the browser menu, which swallows later keys.
+const BLOCKED_KEYS = new Set(["Space", "Quote", "AltLeft", "AltRight"]);
 
-export const PLAYER_1_KEYS: KeyMap = {
-  left: ["KeyA"],
-  right: ["KeyD"],
-  jump: ["KeyW"],
-  crouch: ["KeyS"],
-  dash: ["ShiftLeft"],
-};
-
-export const PLAYER_2_KEYS: KeyMap = {
-  left: ["ArrowLeft"],
-  right: ["ArrowRight"],
-  jump: ["ArrowUp"],
-  crouch: ["ArrowDown"],
-  dash: ["ControlRight", "Slash"], // "/" is a spare: many laptops have no right Ctrl
-};
-
-const GAME_KEYS = new Set(
-  [PLAYER_1_KEYS, PLAYER_2_KEYS].flatMap((map) => Object.values(map).flat()),
-);
-
+// Listens to the real keyboard and passes each key on to the player who uses it.
 export class Keyboard {
-  private held = new Set<string>();
-  // Keys pressed since the last logic update. Without this, a very quick tap
-  // could start and end between two updates and be missed.
-  private tapped = new Set<string>();
+  private isOn = false;
 
-  constructor() {
+  constructor(private players: PlayerKeys[]) {
     window.addEventListener("keydown", (event) => {
-      if (!GAME_KEYS.has(event.code)) return;
-      event.preventDefault(); // stop scrolling, Ctrl+S, Ctrl+D and so on
-      if (event.repeat) return;
-      this.held.add(event.code);
-      this.tapped.add(event.code);
+      if (!this.isOn) return;
+      const code = codeOf(event);
+      const player = this.playerFor(code);
+      if (player || BLOCKED_KEYS.has(code)) event.preventDefault(); // also Ctrl+S, Ctrl+D...
+      if (event.repeat) player?.hold(code); // holding a key is still one press
+      else player?.press(code);
     });
 
-    window.addEventListener("keyup", (event) => this.held.delete(event.code));
-
-    // If the window loses focus we never see the "key up", so forget all keys.
-    window.addEventListener("blur", () => this.clear());
-    document.addEventListener("visibilitychange", () => this.clear());
-
-    // Browsers don't let a page block Ctrl+W (close tab). If P2 holds Ctrl while
-    // P1 presses W, this makes the browser ask before closing.
-    window.addEventListener("beforeunload", (event) => {
-      if (this.held.has("ControlRight")) event.preventDefault();
+    window.addEventListener("keyup", (event) => {
+      if (!this.isOn) return;
+      const code = codeOf(event);
+      if (BLOCKED_KEYS.has(code)) event.preventDefault();
+      this.playerFor(code)?.release(code);
     });
+
+    // Without focus we never see the "key up", so forget all keys.
+    const clear = () => this.clear();
+    window.addEventListener("blur", clear);
+    window.addEventListener("pagehide", clear);
+    document.addEventListener("visibilitychange", clear);
+    // The right-click menu takes the keyboard without a blur event.
+    window.addEventListener("contextmenu", (event) => event.preventDefault());
   }
 
-  read(keys: KeyMap): Commands {
-    const isDown = (codes: string[]) =>
-      codes.some((code) => this.held.has(code) || this.tapped.has(code));
-
-    return {
-      left: isDown(keys.left),
-      right: isDown(keys.right),
-      jump: isDown(keys.jump),
-      crouch: isDown(keys.crouch),
-      dash: isDown(keys.dash),
-    };
-  }
-
-  // Call once after every logic update.
-  endStep(): void {
-    this.tapped.clear();
+  // Only on during a fight. In the menus the same keys move the focus and press buttons.
+  set enabled(isOn: boolean) {
+    this.isOn = isOn;
+    this.clear();
   }
 
   clear(): void {
-    this.held.clear();
-    this.tapped.clear();
+    for (const player of this.players) player.clear();
   }
+
+  private playerFor(code: string): PlayerKeys | undefined {
+    return this.players.find((player) => player.uses(code));
+  }
+}
+
+// A few keyboards and remote desktops leave event.code empty. Then work it out from the letter.
+function codeOf({ code, key }: KeyboardEvent): string {
+  if (code) return code;
+  if (/^[a-z]$/i.test(key)) return `Key${key.toUpperCase()}`;
+  return { "/": "Slash", " ": "Space", "'": "Quote", Shift: "ShiftLeft" }[key] ?? key; // arrows match
 }

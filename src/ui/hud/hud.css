@@ -1,0 +1,402 @@
+.hud {
+  position: fixed;
+  inset: 0;
+  z-index: 2;
+  pointer-events: none;
+  font-size: calc(var(--u) * 1.5);
+  line-height: 1.1;
+}
+
+.hud-top {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  gap: calc(var(--u) * 1);
+  max-width: calc(var(--u) * 100);
+  margin: 0 auto;
+  padding: calc(var(--u) * 1.3) calc(var(--u) * 1.6) 0;
+}
+
+/* One panel for each player. Player 2's is the mirror image of player 1's. */
+.panel {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  align-items: start;
+  text-align: left;
+}
+.panel[data-side="2"] {
+  grid-template-columns: 1fr auto;
+  text-align: right;
+}
+.panel[data-side="2"] .portrait {
+  order: 2;
+}
+
+.portrait {
+  position: relative;
+  z-index: 1;
+  width: calc(var(--u) * 8.4);
+  height: calc(var(--u) * 8.4);
+  overflow: hidden;
+  border: calc(var(--u) * 0.28) solid var(--milk);
+  border-radius: calc(var(--u) * 0.5);
+  background: radial-gradient(circle at 50% 35%, color-mix(in oklab, var(--accent) 65%, white), var(--accent) 60%, color-mix(in oklab, var(--accent) 55%, black));
+  box-shadow: 0 0 0 calc(var(--u) * 0.2) var(--ink-deep), 0 calc(var(--u) * 0.4) calc(var(--u) * 0.9) rgb(0 0 0 / 0.45);
+}
+.portrait img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.panel[data-side="2"] .portrait img {
+  scale: -1 1;
+}
+/* A short flash of colour over the face of whoever was hit */
+.portrait::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: var(--chilli);
+  opacity: 0;
+}
+.panel[data-hit] .portrait::after {
+  animation: hit-face 0.35s ease-out;
+}
+@keyframes hit-face {
+  from {
+    opacity: 0.75;
+  }
+}
+
+.plate {
+  margin-top: calc(var(--u) * 0.35);
+  margin-left: calc(var(--u) * -0.4);
+  padding: calc(var(--u) * 0.35) calc(var(--u) * 0.9) calc(var(--u) * 1.25) calc(var(--u) * 1.2);
+  background:
+    var(--strip) bottom / auto calc(var(--u) * 0.85) repeat-x,
+    linear-gradient(var(--ink), var(--ink-deep));
+  box-shadow: 0 calc(var(--u) * 0.35) calc(var(--u) * 0.9) rgb(0 0 0 / 0.4);
+  border-radius: 0 calc(var(--u) * 0.5) calc(var(--u) * 0.5) 0;
+}
+.panel[data-side="2"] .plate {
+  margin-left: 0;
+  margin-right: calc(var(--u) * -0.4);
+  padding-left: calc(var(--u) * 0.9);
+  padding-right: calc(var(--u) * 1.2);
+  border-radius: calc(var(--u) * 0.5) 0 0 calc(var(--u) * 0.5);
+}
+
+.names {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 0.8);
+  height: calc(var(--u) * 2.3);
+}
+.panel[data-side="2"] .names {
+  flex-direction: row-reverse;
+}
+.names .player {
+  padding: 0 0.4em;
+  border-radius: 3px;
+  background: var(--accent);
+  color: #fff;
+  font-weight: 700;
+}
+.names .name {
+  font-size: 1.32em;
+  font-weight: 700;
+}
+.names .urdu {
+  color: var(--marigold);
+  font-size: 1.02em;
+  line-height: calc(var(--u) * 2.3);
+  translate: 0 -0.18em;
+  margin-inline-end: auto;
+}
+
+/* Bars. The fills only change their scale, which costs the browser no layout. */
+.bar {
+  position: relative;
+  overflow: hidden;
+  background: #03090c;
+  box-shadow: inset 0 0 0 calc(var(--u) * 0.12) #000;
+}
+.bar > .fill,
+.bar > .lost {
+  position: absolute;
+  inset: calc(var(--u) * 0.18);
+  transform-origin: left;
+}
+.panel[data-side="2"] .fill,
+.panel[data-side="2"] .lost {
+  transform-origin: right;
+}
+.bar > .marks {
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(to right, transparent 0 calc(100% / var(--parts) - var(--u) * 0.14), #000 0 calc(100% / var(--parts)));
+}
+
+.health {
+  height: calc(var(--u) * 2.25);
+  border: calc(var(--u) * 0.16) solid var(--milk);
+  border-radius: calc(var(--u) * 0.35);
+}
+.health > .fill {
+  background: linear-gradient(#8ff0b0, var(--leaf) 38%, #1c8a4c);
+  transition: scale 0.12s linear;
+}
+.panel[data-critical] .health > .fill {
+  background: linear-gradient(#ffb08a, var(--chilli) 40%, #b3200e);
+}
+/* What the last hits took stays visible for a moment and then drains away. A new hit
+   starts the wait again, so a whole combo shows as one piece. */
+.health > .lost {
+  background: linear-gradient(#fff, #ffd98a);
+  transition: scale 0.45s ease-in 0.5s;
+}
+.panel[data-refilling] .bar > * {
+  transition: scale 0.5s var(--out);
+}
+.health > .marks {
+  opacity: 0.32;
+}
+.health > .percent {
+  position: absolute;
+  inset-block: 0;
+  right: calc(var(--u) * 0.7);
+  display: flex;
+  align-items: center;
+  font-size: 1.12em;
+  font-weight: 700;
+  text-shadow: 0 0 3px #000, 0 1px 2px #000;
+}
+.panel[data-side="2"] .health > .percent {
+  right: auto;
+  left: calc(var(--u) * 0.7);
+}
+.panel[data-critical] .portrait {
+  border-color: var(--chilli);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .panel[data-critical] .portrait {
+    animation: alarm 1s ease-in-out infinite alternate;
+  }
+}
+@keyframes alarm {
+  to {
+    border-color: var(--milk);
+  }
+}
+
+.power-row {
+  display: flex;
+  align-items: center;
+  gap: calc(var(--u) * 0.8);
+  margin-top: calc(var(--u) * 0.45);
+}
+.panel[data-side="2"] .power-row {
+  flex-direction: row-reverse;
+}
+.power {
+  flex: 0 0 42%;
+  height: calc(var(--u) * 1.15);
+  border-radius: calc(var(--u) * 0.2);
+}
+.power > .fill {
+  background: linear-gradient(#ff8fb4, var(--rani) 45%, #a50f48);
+  transition: scale 0.25s var(--out);
+}
+.panel[data-ready] .power > .fill {
+  background: linear-gradient(#fff0b8, var(--marigold) 45%, #d97b06);
+}
+.panel[data-ready] .power {
+  box-shadow: 0 0 0 calc(var(--u) * 0.14) var(--marigold), 0 0 calc(var(--u) * 0.9) rgb(247 178 26 / 0.55);
+}
+.special {
+  color: var(--milk-soft);
+  font-size: 0.98em;
+  white-space: nowrap;
+}
+.panel[data-ready] .special {
+  color: var(--marigold);
+  font-weight: 700;
+}
+.special .key {
+  display: none;
+  font-size: 0.85em;
+}
+.panel[data-ready] .special .key {
+  display: inline-block;
+}
+.panel[data-refused] .special {
+  color: #ff9a86;
+}
+@media (prefers-reduced-motion: no-preference) {
+  .panel[data-refused] .power {
+    animation: refuse 0.32s linear;
+  }
+}
+@keyframes refuse {
+  25% {
+    translate: calc(var(--u) * -0.4);
+  }
+  50% {
+    translate: calc(var(--u) * 0.35);
+  }
+  75% {
+    translate: calc(var(--u) * -0.2);
+  }
+}
+
+/* The clock stands in an eight-pointed star; the rounds a player has won are small ones. */
+.timer {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: calc(var(--u) * 8.6);
+  height: calc(var(--u) * 8.6);
+}
+.timer svg {
+  position: absolute;
+  inset: 0;
+  filter: drop-shadow(0 calc(var(--u) * 0.3) calc(var(--u) * 0.5) rgb(0 0 0 / 0.45));
+}
+.timer b {
+  position: relative;
+  font-size: calc(var(--u) * 4.3);
+  font-weight: 700;
+  line-height: 1;
+}
+.timer[data-late] b {
+  color: var(--chilli);
+}
+.wins {
+  display: flex;
+  gap: calc(var(--u) * 0.4);
+  margin-inline-start: auto;
+}
+.panel[data-side="2"] .wins {
+  flex-direction: row-reverse;
+  margin-inline: 0 auto;
+}
+.wins svg {
+  display: block;
+  width: calc(var(--u) * 1.75);
+  height: calc(var(--u) * 1.75);
+  fill: #03090c;
+  stroke: var(--milk-soft);
+  stroke-width: 7;
+}
+.wins li[data-won] svg {
+  fill: var(--marigold);
+}
+
+.combo {
+  position: absolute;
+  top: calc(var(--u) * 14);
+  left: calc(var(--u) * 3);
+  opacity: 0;
+  transition: opacity 0.25s;
+  text-shadow: 0 2px 0 var(--ink-deep), 0 0 calc(var(--u) * 0.8) rgb(7 26 33 / 0.8);
+}
+.combo[data-side="2"] {
+  right: calc(var(--u) * 3);
+  left: auto;
+  text-align: right;
+}
+.combo[data-shown] {
+  opacity: 1;
+}
+.combo b {
+  display: inline-block;
+  color: var(--marigold);
+  font-size: calc(var(--u) * 5.4);
+  font-weight: 700;
+  line-height: 0.9;
+}
+.combo span {
+  font-size: calc(var(--u) * 2.1);
+  font-weight: 700;
+}
+.combo p {
+  font-size: calc(var(--u) * 1.6);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .combo[data-pop] b {
+    animation: pop 0.18s var(--out);
+  }
+}
+@keyframes pop {
+  from {
+    scale: 1.55;
+  }
+}
+
+/* Round 1, Fight, K.O. ... */
+.announce {
+  position: absolute;
+  top: 27%;
+  left: 0;
+  right: 0;
+  display: grid;
+  justify-items: center;
+  text-align: center;
+}
+.announce .urdu {
+  font-size: calc(var(--u) * 8.2);
+  line-height: 1.75;
+}
+.announce .english {
+  margin-top: calc(var(--u) * -0.8);
+  font-size: calc(var(--u) * 3.4);
+  font-weight: 700;
+  line-height: 1.1;
+  text-shadow: 0 2px 0 var(--ink-deep), 0 0 calc(var(--u) * 1) rgb(7 26 33 / 0.9);
+}
+.announce[data-kind="ko"] .english {
+  font-size: calc(var(--u) * 12);
+  line-height: 0.9;
+  color: var(--milk);
+  text-shadow: 0 calc(var(--u) * 0.35) 0 #b8103f, 0 calc(var(--u) * 0.7) 0 var(--ink-deep);
+}
+.announce[data-kind="ko"] .urdu {
+  font-size: calc(var(--u) * 4.6);
+}
+.announce:empty {
+  display: none;
+}
+.announce > * {
+  animation: arrive 0.2s var(--out);
+}
+@keyframes arrive {
+  from {
+    opacity: 0;
+    scale: 1.35;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .announce > * {
+    animation: none;
+  }
+}
+
+.hud-hint {
+  position: absolute;
+  right: calc(var(--u) * 1.8);
+  bottom: calc(var(--u) * 1.2);
+  color: var(--milk);
+  text-shadow: 0 1px 3px #000;
+  opacity: 0.85;
+}
+
+.fps {
+  position: fixed;
+  z-index: 6;
+  left: 10px;
+  bottom: 8px;
+  padding: 0 8px;
+  border-radius: 4px;
+  background: rgb(7 26 33 / 0.8);
+  font-size: 15px;
+}

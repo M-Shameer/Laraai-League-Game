@@ -5,4 +5,7 @@ export default defineConfig({
   base: "./",
   // The 3D engine is one large file, so the default 500 kB warning is only noise.
   build: { chunkSizeWarningLimit: 1500 },
+  // The folder with development guides is not part of the game.
+  optimizeDeps: { entries: ["index.html"] },
+  server: { watch: { ignored: ["**/Claude-Code-Game-Studios-main/**"] } },
 });

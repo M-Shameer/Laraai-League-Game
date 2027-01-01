@@ -28,8 +28,11 @@ export function fixSpacing(a: Fighter, b: Fighter): void {
   }
 
   if (a.x !== b.x) {
-    a.facing = a.x < b.x ? 1 : -1;
-    b.facing = a.facing === 1 ? -1 : 1;
+    // An attack keeps going the way it started, even if the opponent jumps over. Only a move
+    // that went through the opponent turns round.
+    const side = a.x < b.x ? 1 : -1;
+    if (!a.combat.attack || a.combat.hasPassed) a.facing = side;
+    if (!b.combat.attack || b.combat.hasPassed) b.facing = side === 1 ? -1 : 1;
   }
 }
 
@@ -45,7 +48,7 @@ function keepInArena(fighter: Fighter): boolean {
 function getOverlap(a: Fighter, b: Fighter): number {
   // One is fully above the other, so a fighter can jump over.
   const passingOver = a.y >= b.y + b.height || b.y >= a.y + a.height;
-  if (passingOver) return 0;
+  if (passingOver || a.combat.passing || b.combat.passing) return 0;
 
   const touchingDistance = (a.stats.width + b.stats.width) / 2;
   return Math.max(0, touchingDistance - Math.abs(a.x - b.x));
