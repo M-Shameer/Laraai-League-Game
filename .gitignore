@@ -2,3 +2,4 @@ node_modules
 dist
 .env*
 Claude-Code-Game-Studios-main/
+.claude/agent-memory/
